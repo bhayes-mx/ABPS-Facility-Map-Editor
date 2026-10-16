@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Global Facility Map — Content Editor</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  body { margin: 0; background: #F4F5F6; }
+  a { color: #EE1C26; text-decoration: none; }
+  a:hover { color: #212120; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid #EE1C26; outline-offset: 1px; }
+</style>
+</helmet>
+
+<div style="font-family: 'DIN Pro', sans-serif; color: #212120; min-height: 100vh; display: flex; flex-direction: column;">
+
+  <header style="position: sticky; top: 0; z-index: 5; background: #FFFFFF; border-bottom: 1px solid rgba(33,33,32,0.12); padding: 18px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; margin-right: auto;">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #EE1C26;">Global Facility Map</span>
+      <span style="font-family: 'Kaisei Decol', serif; font-size: 26px; line-height: 1.1;">Content Editor</span>
+      <span style="display: flex; align-items: center; gap: 7px; font-size: 12px; color: #4C5864;"><span style="{{ sourceDot }}"></span>{{ sourceLabel }}</span>
+    </div>
+    <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #4C5864;">
+      File
+      <select value="{{ lang }}" onChange="{{ onLang }}" style="font-family: 'DIN Pro', sans-serif; font-size: 15px; padding: 9px 12px; border: 1.5px solid rgba(33,33,32,0.2); border-radius: 8px; background: #FFFFFF; color: #212120;">
+        <sc-for list="{{ langs }}" as="l" hint-placeholder-count="6">
+          <option value="{{ l.code }}">{{ l.label }}</option>
+        </sc-for>
+      </select>
+    </label>
+    <span style="font-size: 14px; color: #4C5864; min-width: 120px;">{{ changeLabel }}</span>
+    <button onClick="{{ onReset }}" style="font-family: 'DIN Pro', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #212120; background: #FFFFFF; border: 1.5px solid rgba(33,33,32,0.28); border-radius: 999px; padding: 12px 20px; cursor: pointer;">Discard changes</button>
+    <button onClick="{{ onDownload }}" style="font-family: 'DIN Pro', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #212120; background: #FFFFFF; border: 1.5px solid rgba(33,33,32,0.28); border-radius: 999px; padding: 12px 20px; cursor: pointer;">This file only</button>
+    <button onClick="{{ onDownloadAll }}" style="display: inline-flex; align-items: center; gap: 14px; font-family: 'DIN Pro', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #FFFFFF; background: #EE1C26; border: none; border-radius: 999px; padding: 5px 5px 5px 22px; cursor: pointer; box-shadow: 0 8px 20px rgba(238,28,38,0.25);">
+      <span>{{ allLabel }}</span>
+      <span style="width: 34px; height: 34px; border-radius: 999px; background: #FFFFFF; color: #EE1C26; display: flex; align-items: center; justify-content: center;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v8M3.5 6.8 7 10.3l3.5-3.5M2.5 12.5h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+    </button>
+  </header>
+
+  <sc-if value="{{ hasRestored }}" hint-placeholder-val="{{ false }}">
+    <div style="margin: 24px 32px 0; padding: 14px 20px; border-radius: 16px; background: #FEEBE3; color: #212120; font-size: 15px; display: flex; align-items: center; gap: 12px;"><span style="width: 9px; height: 9px; border-radius: 999px; background: #EE1C26; flex: none;"></span>{{ restoredNote }}</div>
+  </sc-if>
+  <sc-if value="{{ loadError }}" hint-placeholder-val="{{ false }}">
+    <div style="margin: 24px 32px 0; padding: 16px 20px; border-radius: 16px; background: #FEEBE3; color: #212120; font-size: 15px;">{{ loadErrorText }}</div>
+  </sc-if>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 0;">
+
+    <nav style="border-right: 1px solid rgba(33,33,32,0.12); background: #FFFFFF; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; align-self: start;">
+      <sc-for list="{{ sites }}" as="s" hint-placeholder-count="7">
+        <button onClick="{{ s.select }}" style="{{ s.style }}">
+          <span style="display: flex; flex-direction: column; gap: 3px; text-align: left;">
+            <span style="font-size: 15px; font-weight: 700;">{{ s.name }}</span>
+            <span style="font-size: 12px; letter-spacing: 0.06em; opacity: 0.72;">{{ s.id }}</span>
+          </span>
+          <sc-if value="{{ s.dirty }}" hint-placeholder-val="{{ false }}">
+            <span style="flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #EE1C26; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{ s.count }}</span>
+          </sc-if>
+        </button>
+      </sc-for>
+      <sc-if value="{{ hasPending }}" hint-placeholder-val="{{ false }}">
+        <div style="margin: 18px 4px 0; padding: 14px; border-radius: 16px; background: #FEEBE3; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #212120;">Unsent edits</span>
+          <sc-for list="{{ pending }}" as="p" hint-placeholder-count="2">
+            <button onClick="{{ p.open }}" style="display: flex; justify-content: space-between; gap: 8px; padding: 0; border: none; background: none; cursor: pointer; font-family: 'DIN Pro', sans-serif; font-size: 13px; color: #212120; text-align: left;"><span>{{ p.file }}</span><span style="font-weight: 700; color: #EE1C26;">{{ p.count }}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <p style="margin: 18px 8px 0; font-size: 12px; line-height: 1.5; color: #4C5864;">Edits save automatically in this browser. When you're finished, use Download all changes and send the zip to the development team. Once they publish it, your edits clear from this list on their own.</p>
+    </nav>
+
+    <main style="padding: 28px 32px 80px; display: flex; flex-direction: column; gap: 22px; max-width: 1040px;">
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #4C5864;">{{ fileName }}</span>
+        <h1 style="font-family: 'Kaisei Decol', serif; font-weight: 400; font-size: 36px; line-height: 1.1; margin: 0;">{{ activeName }}</h1>
+        <sc-if value="{{ hasNote }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: #4C5864; max-width: 720px; text-wrap: pretty;">{{ sectionNote }}</p>
+        </sc-if>
+      </div>
+
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+        <section style="background: #FFFFFF; border-radius: 28px; box-shadow: 0 8px 24px rgba(33,33,32,0.06); padding: 26px 28px 28px; display: flex; flex-direction: column; gap: 18px;">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #EE1C26;">{{ g.title }}</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 20px;">
+            <sc-for list="{{ g.fields }}" as="f" hint-placeholder-count="4">
+              <label style="{{ f.wrapStyle }}">
+                <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px;">
+                  <span style="font-size: 13px; font-weight: 700; color: #212120;">{{ f.label }}</span>
+                  <sc-if value="{{ f.dirty }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ f.revert }}" style="font-family: 'DIN Pro', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #EE1C26; background: none; border: none; padding: 0; cursor: pointer;">Revert</button>
+                  </sc-if>
+                </span>
+                <textarea value="{{ f.value }}" onChange="{{ f.onChange }}" rows="{{ f.rows }}" style="{{ f.inputStyle }}"></textarea>
+              </label>
+            </sc-for>
+          </div>
+        </section>
+      </sc-for>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  LANGS = [
+    { code: 'en', label: 'English — facility-data.csv' },
+    { code: 'ja', label: 'Japanese — .ja.csv' },
+    { code: 'de', label: 'German — .de.csv' },
+    { code: 'fr', label: 'French — .fr.csv' },
+    { code: 'zh', label: 'Chinese (Simplified) — .zh.csv' },
+    { code: 'ko', label: 'Korean — .ko.csv' },
+    { code: 'ui', label: 'Headings, labels & contact — ui-strings.csv' }
+  ];
+  UI_COLS = ['English', 'Japanese', 'French', 'German', 'Chinese (Simplified)', 'Korean'];
+  UI_SECTIONS = [
+    { name: 'Map intro (left rail)', keys: ['overline', 'heading', 'body', 'statSites', 'statCountries', 'statEmployees', 'fallbackData'] },
+    { name: 'Globe & controls', keys: ['tagline', 'resetGlobe', 'dragHint', 'zoomIn', 'zoomOut', 'close', 'language', 'clusterLabel', 'servicesHere', 'servicesAtLocation'] },
+    { name: 'Region filters', keys: ['regionAll', 'regionEurope', 'regionJapan', 'regionIndia', 'regionAmericas'] },
+    { name: 'Facility page — tabs & overview', keys: ['tabOverview', 'tabCapabilities', 'tabTour', 'tabConnect', 'cardEmployees', 'cardCapabilities', 'cardCoreModality', 'step', 'next'] },
+    { name: 'Capabilities tab', keys: ['capsOverline', 'capsHeading'] },
+    { name: 'Virtual Tour tab', keys: ['tourOverline', 'tourHeading', 'tourFullscreen'] },
+    { name: 'Contact tab', keys: ['connectOverline', 'connectIntro', 'generalInquiry', 'thanksHeading', 'thanksBody', 'backToMap', 'fieldName', 'fieldEmail', 'fieldService', 'fieldMessage', 'submit'],
+      note: 'The site-specific contact headline is in each facility CSV (Connect section). The form fields and submit button are rendered by the HubSpot form (English or Japanese), so change those in HubSpot.' }
+  ];
+  UI_NOTE = 'Keep placeholders like {city}, {n}, {total} and {tab} exactly as written. A line break typed in a headline shows as a line break on the map.';
+
+  uiSections() {
+    const rows = this.state.rows, used = new Set(), out = [];
+    for (const sec of this.UI_SECTIONS) {
+      const idx = sec.keys.map(k => rows.findIndex(r => r[0] === k)).filter(i => i >= 0);
+      idx.forEach(i => used.add(i));
+      if (idx.length) out.push({ name: sec.name, note: sec.note || '', idx });
+    }
+    const rest = rows.map((r, i) => i).filter(i => !used.has(i));
+    if (rest.length) out.push({ name: 'Other', note: '', idx: rest });
+    return out;
+  }
+  state = { lang: 'en', header: [], rows: [], orig: [], active: 0, error: '' };
+
+  // Files are always read from the live public map first, so everyone edits the
+  // current published copy. The local ./ copy is only a fallback.
+  SOURCES = ['https://bhayes-mx.github.io/facilities-map/', './'];
+
+  componentDidMount() { this.load('en'); this.refreshPending(); }
+
+  async fetchFile(name) {
+    let last = '';
+    for (const base of this.SOURCES) {
+      try {
+        const r = await fetch(base + name + (base.startsWith('http') ? '?t=' + Date.now() : ''), { cache: 'no-store' });
+        if (r.ok) return { text: (await r.text()).replace(/^\uFEFF/, ''), live: base.startsWith('http') };
+        last = r.status + ' ' + r.statusText;
+      } catch (e) { last = e.message; }
+    }
+    throw new Error(last || 'not found');
+  }
+
+  refreshPending() {
+    const pending = [];
+    for (const l of this.LANGS) {
+      const d = this.readDraft(l.code);
+      const n = Object.values(d).reduce((t, c) => t + Object.keys(c).length, 0);
+      if (n) pending.push({ code: l.code, file: this.fileFor(l.code), count: n });
+    }
+    this.setState({ pending });
+  }
+
+  // Load a file from the source, apply this browser's saved edits, and return
+  // the updated CSV plus a readable list of what changed.
+  async buildFile(code) {
+    const name = this.fileFor(code);
+    const all = this.parse((await this.fetchFile(name)).text);
+    const header = all[0], rows = all.slice(1), changes = [];
+    const draft = this.readDraft(code);
+    for (const [id, cols] of Object.entries(draft)) {
+      const r = rows.find(x => x[0] === id); if (!r) continue;
+      for (const [col, v] of Object.entries(cols)) {
+        const ci = header.indexOf(col); if (ci < 0 || (r[ci] || '') === v) continue;
+        changes.push({ id, col, from: r[ci] || '', to: v });
+        while (r.length <= ci) r.push('');
+        r[ci] = v;
+      }
+    }
+    if (!changes.length) return null;
+    const esc = v => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return { name, changes, csv: [header].concat(rows).map(r => r.map(esc).join(',')).join('\n') + '\n' };
+  }
+
+  makeZip(files) {
+    const enc = new TextEncoder(), crcT = [];
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+    const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const parts = [], central = []; let off = 0;
+    const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
+    for (const f of files) {
+      const name = enc.encode(f.name), data = enc.encode(f.text), c = crc(data);
+      const h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, c, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
+        .forEach(([o, v, s]) => s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dt, 2], [14, dd, 2], [16, c, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [42, off, 4]]
+        .forEach(([o, v, s]) => s === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+      central.push(new Uint8Array(ch.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const cdSize = central.reduce((t, p) => t + p.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, cdSize, 4], [16, off, 4]]
+      .forEach(([o, v, s]) => s === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+    return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
+  }
+
+  save(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  async downloadAll() {
+    this.setState({ busy: true });
+    try {
+      const built = [];
+      for (const l of this.LANGS) { const b = await this.buildFile(l.code); if (b) built.push(b); }
+      if (!built.length) { window.alert('There are no edits to download.'); return; }
+      const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const lines = ['Global Facility Map — content changes', 'Prepared ' + stamp, '',
+        'Upload the CSV files in this zip to the root of the facilities-map repo, replacing the existing files with the same names.', ''];
+      for (const b of built) {
+        lines.push('== ' + b.name + ' (' + b.changes.length + ' change' + (b.changes.length === 1 ? '' : 's') + ')');
+        for (const c of b.changes) lines.push('', '  ' + c.id + ' · ' + c.col, '    was: ' + (c.from || '(blank)').replace(/\n/g, '\n         '), '    now: ' + (c.to || '(blank)').replace(/\n/g, '\n         '));
+        lines.push('');
+      }
+      const files = built.map(b => ({ name: b.name, text: b.csv })).concat([{ name: 'CHANGES.txt', text: lines.join('\n') }]);
+      this.save(this.makeZip(files), 'facility-map-updates-' + stamp.slice(0, 10) + '.zip');
+    } catch (e) {
+      window.alert('Could not build the download: ' + e.message);
+    } finally { this.setState({ busy: false }); }
+  }
+
+  fileFor(code) { if (code === 'ui') return 'ui-strings.csv'; return code === 'en' ? 'facility-data.csv' : 'facility-data.' + code + '.csv'; }
+
+  parse(t) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.join('').trim().length);
+  }
+
+  serialize() {
+    const esc = v => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return [this.state.header].concat(this.state.rows).map(r => r.map(esc).join(',')).join('\n') + '\n';
+  }
+
+  async load(code) {
+    try {
+      const got = await this.fetchFile(this.fileFor(code));
+      const all = this.parse(got.text);
+      const header = all[0], rows = all.slice(1);
+      const orig = rows.map(r => r.slice());
+      // re-apply any saved draft for this file (keyed by site ID + column name,
+      // so it survives reloads and column reordering)
+      let restored = 0;
+      const draft = this.readDraft(code);
+      for (const [id, cols] of Object.entries(draft)) {
+        const ri = rows.findIndex(r => r[0] === id);
+        if (ri < 0) continue;
+        for (const [col, v] of Object.entries(cols)) {
+          const ci = header.indexOf(col);
+          if (ci < 0 || (rows[ri][ci] || '') === v) continue;
+          while (rows[ri].length <= ci) rows[ri].push('');
+          rows[ri][ci] = v; restored++;
+        }
+      }
+      this.setState({ lang: code, header, rows, orig, active: 0, error: '', restored, live: got.live,
+        loadedAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }, () => this.writeDraft());
+    } catch (e) {
+      this.setState({ error: 'Could not load ' + this.fileFor(code) + ' (' + e.message + ').' });
+    }
+  }
+
+  dirtyCount(ri) {
+    const r = this.state.rows[ri], o = this.state.orig[ri];
+    if (!r || !o) return 0;
+    let n = 0; for (let i = 0; i < r.length; i++) if ((r[i] || '') !== (o[i] || '')) n++;
+    return n;
+  }
+
+  totalDirty() { let n = 0; for (let i = 0; i < this.state.rows.length; i++) n += this.dirtyCount(i); return n; }
+
+  setCell(ri, ci, v) {
+    this.setState(s => {
+      const rows = s.rows.slice(); const r = rows[ri].slice();
+      while (r.length <= ci) r.push('');
+      r[ci] = v; rows[ri] = r; return { rows, restored: 0 };
+    }, () => this.writeDraft());
+  }
+
+  // ---- draft autosave ----------------------------------------------------
+  // Every keystroke is saved to this browser, so a reload, a closed tab, or a
+  // file switch never loses work. Drafts clear only on Reset.
+  draftKey(code) { return 'aji-facility-editor-draft:' + this.fileFor(code); }
+  readDraft(code) {
+    try { return JSON.parse(localStorage.getItem(this.draftKey(code)) || '{}') || {}; } catch (e) { return {}; }
+  }
+  writeDraft() {
+    const s = this.state, out = {};
+    s.rows.forEach((r, ri) => {
+      const o = s.orig[ri] || [];
+      r.forEach((v, ci) => {
+        if ((v || '') !== (o[ci] || '')) (out[r[0]] = out[r[0]] || {})[s.header[ci]] = v || '';
+      });
+    });
+    try {
+      if (Object.keys(out).length) localStorage.setItem(this.draftKey(s.lang), JSON.stringify(out));
+      else localStorage.removeItem(this.draftKey(s.lang));
+    } catch (e) {}
+    this.refreshPending();
+  }
+
+  groupOf(h, i) {
+    const t = h.toLowerCase();
+    if (i <= 5 || /marker|sort|region|^id|lat|long|lng/.test(t)) return 'Map placement';
+    if (/pillar/.test(t)) return 'Pillars';
+    if (/capabilit|cap \d|service/.test(t)) return 'Capabilities';
+    if (/contact|address|email|phone|form/.test(t)) return 'Connect';
+    if (/image|photo|video|tour|url|link/.test(t)) return 'Media & links';
+    return 'Overview';
+  }
+
+  renderVals() {
+    const s = this.state;
+    const ORDER = ['Overview', 'Pillars', 'Capabilities', 'Media & links', 'Connect', 'Map placement'];
+    const row = s.rows[s.active] || [];
+    const orig = s.orig[s.active] || [];
+    const nameCol = s.header.findIndex(h => /site name/i.test(h));
+    const byGroup = {};
+    s.header.forEach((h, ci) => {
+      const g = this.groupOf(h, ci);
+      const value = row[ci] || '';
+      const dirty = value !== (orig[ci] || '');
+      const long = value.length > 90 || /body|description|copy|intro/i.test(h);
+      (byGroup[g] = byGroup[g] || []).push({
+        label: h,
+        value,
+        dirty,
+        rows: long ? Math.min(9, Math.max(4, Math.ceil(value.length / 70))) : 1,
+        wrapStyle: 'display:flex;flex-direction:column;gap:7px;' + (long ? 'grid-column:1 / -1;' : ''),
+        inputStyle: 'font-family:\'DIN Pro\',sans-serif;font-size:15px;line-height:1.5;color:#212120;padding:10px 12px;border-radius:8px;resize:vertical;width:100%;box-sizing:border-box;'
+          + (dirty ? 'border:1.5px solid #EE1C26;background:#FFF8F5;' : 'border:1.5px solid rgba(33,33,32,0.16);background:#FFFFFF;'),
+        onChange: e => this.setCell(s.active, ci, e.target.value),
+        revert: e => { e.preventDefault(); this.setCell(s.active, ci, orig[ci] || ''); }
+      });
+    });
+    const total = this.totalDirty();
+    const isUi = s.lang === 'ui';
+    const fieldStyle = dirty => 'font-family:\'DIN Pro\',sans-serif;font-size:15px;line-height:1.5;color:#212120;padding:10px 12px;border-radius:8px;resize:vertical;width:100%;box-sizing:border-box;'
+      + (dirty ? 'border:1.5px solid #EE1C26;background:#FFF8F5;' : 'border:1.5px solid rgba(33,33,32,0.16);background:#FFFFFF;');
+    const navStyle = on => 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:none;cursor:pointer;font-family:\'DIN Pro\',sans-serif;'
+      + (on ? 'background:#212120;color:#FFFFFF;' : 'background:transparent;color:#212120;');
+    let uiSites = null, uiGroups = null, uiName = '', uiNote = '';
+    if (isUi) {
+      const secs = this.uiSections();
+      const sec = secs[s.active] || secs[0] || { name: 'Loading…', idx: [], note: '' };
+      uiName = sec.name;
+      uiNote = (sec.note ? sec.note + ' ' : '') + this.UI_NOTE;
+      uiSites = secs.map((sc, si) => {
+        const count = sc.idx.reduce((n, ri) => n + this.dirtyCount(ri), 0);
+        return { id: sc.idx.length + ' item' + (sc.idx.length === 1 ? '' : 's'), name: sc.name, dirty: count > 0, count,
+          select: () => this.setState({ active: si }), style: navStyle(si === s.active) };
+      });
+      const notesCol = s.header.findIndex(h => /^notes/i.test(h));
+      uiGroups = sec.idx.map(ri => {
+        const r = s.rows[ri] || [], o = s.orig[ri] || [];
+        const enCi = s.header.indexOf('English');
+        const long = (r[enCi] || '').length > 70;
+        return {
+          title: ((notesCol >= 0 && r[notesCol]) || r[0]) + '  ·  ' + r[0],
+          fields: this.UI_COLS.map(col => s.header.indexOf(col)).filter(ci => ci >= 0).map(ci => {
+            const value = r[ci] || '', dirty = value !== (o[ci] || '');
+            return {
+              label: s.header[ci], value, dirty,
+              rows: long ? Math.min(6, Math.max(3, Math.ceil(value.length / 60))) : (/\n/.test(value) ? 2 : 1),
+              wrapStyle: 'display:flex;flex-direction:column;gap:7px;' + (long ? 'grid-column:1 / -1;' : ''),
+              inputStyle: fieldStyle(dirty),
+              onChange: e => this.setCell(ri, ci, e.target.value),
+              revert: e => { e.preventDefault(); this.setCell(ri, ci, o[ci] || ''); }
+            };
+          })
+        };
+      });
+    }
+    const pending = s.pending || [];
+    const pendingTotal = pending.reduce((t, p) => t + p.count, 0);
+    return {
+      pending: pending.map(p => ({ file: p.file, count: p.count, open: () => this.load(p.code) })),
+      hasPending: pending.length > 0,
+      allLabel: s.busy ? 'Preparing…' : 'Download all changes' + (pendingTotal ? ' (' + pendingTotal + ')' : ''),
+      onDownloadAll: () => this.downloadAll(),
+      sourceLabel: s.loadedAt ? (s.live ? 'Live published copy · loaded ' + s.loadedAt : 'Local copy (live site unreachable) · loaded ' + s.loadedAt) : 'Loading…',
+      sourceDot: s.live ? 'width: 8px; height: 8px; border-radius: 999px; background: #2E9E6A; flex: none;' : 'width: 8px; height: 8px; border-radius: 999px; background: #E8A33D; flex: none;',
+      langs: this.LANGS,
+      lang: s.lang,
+      fileName: this.fileFor(s.lang),
+      hasNote: isUi && !!uiNote,
+      sectionNote: uiNote,
+      activeName: isUi ? uiName : ((nameCol >= 0 && row[nameCol]) || row[0] || 'Loading…'),
+      loadError: !!s.error,
+      loadErrorText: s.error,
+      changeLabel: total ? total + (total === 1 ? ' field changed' : ' fields changed') : 'No changes',
+      sites: isUi ? uiSites : s.rows.map((r, ri) => {
+        const count = this.dirtyCount(ri), on = ri === s.active;
+        return {
+          id: r[0], name: (nameCol >= 0 && r[nameCol]) || r[0], dirty: count > 0, count,
+          select: () => this.setState({ active: ri }),
+          style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:none;cursor:pointer;font-family:\'DIN Pro\',sans-serif;'
+            + (on ? 'background:#212120;color:#FFFFFF;' : 'background:transparent;color:#212120;')
+        };
+      }),
+      groups: isUi ? uiGroups : ORDER.filter(g => byGroup[g]).map(g => ({ title: g, fields: byGroup[g] })),
+      onLang: e => {
+        const code = e.target.value;
+        this.load(code);
+      },
+      onReset: () => {
+        if (this.totalDirty() && !window.confirm('Discard all ' + this.totalDirty() + ' edits to ' + this.fileFor(s.lang) + '? This cannot be undone.')) return;
+        this.setState(st => ({ rows: st.orig.map(r => r.slice()), restored: 0 }), () => this.writeDraft());
+      },
+      restoredNote: s.restored ? 'Restored ' + s.restored + ' saved edit' + (s.restored === 1 ? '' : 's') + ' from your last session.' : '',
+      hasRestored: !!s.restored,
+      onDownload: () => {
+        const blob = new Blob([this.serialize()], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = this.fileFor(s.lang);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
